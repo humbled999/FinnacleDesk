@@ -49,4 +49,48 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    start_time = time.time()
+    
+    # Create the retry decorator inline so we can catch its exception
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=4))
+    def _make_call():
+        # Create the Gemini client with API key from environment
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        
+        # Call Gemini with the question and system instruction
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=message_text,
+            config=types.GenerateContentConfig(system_instruction=system_instruction)
+        )
+        
+        # Extract the answer text (empty string if no text attribute)
+        reply_text = getattr(response, "text", "")
+        
+        # Extract token counts from usage_metadata
+        usage = response.usage_metadata
+        usage_dict = {
+            "input_tokens": usage.prompt_token_count,
+            "output_tokens": usage.candidates_token_count,
+            "total_tokens": usage.total_token_count
+        }
+        
+        return reply_text, usage_dict
+    
+    try:
+        reply_text, usage_dict = _make_call()
+        
+        # Calculate duration (includes all retry attempts and waits)
+        duration = time.time() - start_time
+        
+        # Return the structured result
+        return {
+            "reply": reply_text,
+            "usage_metadata": usage_dict,
+            "duration": duration
+        }
+    
+    except Exception:
+        # If we're here, all retry attempts have failed
+        # Tenacity wraps the exception in a RetryError, so we raise our own
+        raise GeminiAPIError("Failed to reach Gemini after 3 attempts")
