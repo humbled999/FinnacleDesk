@@ -66,21 +66,49 @@ def search(question: str) -> List[dict]:
     Use embed_question() and open_collection(), then the collection's query(). Each passage is a dict
     with rule_id, title, text and source (from the passage's metadata), and score: how close it is,
     from 0 to 1, which is 1 minus the cosine distance Chroma returns.
-    """
-    # Embed the question (turn it into a vector)
-    embedding = embed_question(question)
     
+    Hybrid search: if the question mentions specific rule IDs (e.g., "Tell me rule FIN-001"), 
+    fetch those rules directly by ID and include them in the results.
+    """
     # Open the Chroma collection
     collection = open_collection()
     
-    # Query Chroma for the TOP_K closest passages
+    # Check if the question mentions specific rule IDs
+    mentioned_ids = RULE_ID.findall(question)
+    
+    # If specific rule IDs are mentioned, fetch them directly
+    direct_passages = []
+    if mentioned_ids:
+        try:
+            # Get these specific rules by ID
+            direct_results = collection.get(ids=mentioned_ids)
+            
+            # Build passage dicts for the directly requested rules
+            for i in range(len(direct_results["ids"])):
+                metadata = direct_results["metadatas"][i]
+                passage = {
+                    "rule_id": metadata["rule_id"],
+                    "title": metadata["title"],
+                    "text": metadata["text"],
+                    "source": metadata["source"],
+                    "score": 1.0  # Perfect match since it was explicitly requested
+                }
+                direct_passages.append(passage)
+        except Exception as e:
+            # If fetching by ID fails (e.g., rule doesn't exist), log and continue with semantic search
+            logger.debug(f"Could not fetch rules by ID {mentioned_ids}: {e}")
+    
+    # Embed the question (turn it into a vector)
+    embedding = embed_question(question)
+    
+    # Query Chroma for the TOP_K closest passages (semantic search)
     results = collection.query(
         query_embeddings=[embedding],
         n_results=TOP_K
     )
     
-    # Build passage dicts from the results
-    passages = []
+    # Build passage dicts from the semantic search results
+    semantic_passages = []
     
     # Chroma returns lists indexed the same way: ids[0][i], distances[0][i], metadatas[0][i]
     # (The outer [0] is because we sent one query; inner index is for each result)
@@ -105,9 +133,26 @@ def search(question: str) -> List[dict]:
             "score": score
         }
         
-        passages.append(passage)
+        semantic_passages.append(passage)
     
-    return passages
+    # Combine direct and semantic results
+    # Prioritize direct passages (explicitly requested), then add semantic ones
+    combined = []
+    seen_ids = set()
+    
+    # Add directly requested rules first (score = 1.0)
+    for passage in direct_passages:
+        combined.append(passage)
+        seen_ids.add(passage["rule_id"])
+    
+    # Add semantic search results, skipping duplicates
+    for passage in semantic_passages:
+        if passage["rule_id"] not in seen_ids:
+            combined.append(passage)
+            seen_ids.add(passage["rule_id"])
+    
+    # Return top TOP_K results (prioritizing direct matches)
+    return combined[:TOP_K]
 
 
 def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
