@@ -35,11 +35,13 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
+1.It has three structures with UI,Server and handler and why we wont add more to gemini_call()
 2.
 3.
-4.
-5.
+4.It describes the 3-retry logic
+5.All the financial related questions to the chat and we replies for it 
 6.
-7.
-8.
+7.Gives real numbers from our test (44 input tokens, 38 output tokens, 82 total,1.83 seconds) and langsmith tracks cost
+8.Describes the exact function i wrote ,what was given vs. what i added how i worked with Kiro using GUIDE, and one design decision
+
+

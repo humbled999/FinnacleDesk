@@ -114,3 +114,8 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
 **Student said:** (waiting for final commit approval)
 **Done:** Module 1 complete — `call_gemini()` implemented with retry logic (at most 3 attempts, exponential backoff), real token counts from `usage_metadata`, duration including retries. All tests pass: unit tests (6 passed, 1 skipped), live call (reply with tokens: 44 input, 38 output, 82 total), system check (7/7 PASS).
 **Decision:** Files changed: `gemini_client.py` (the body of `call_gemini()` only; imports, MODEL_NAME, GeminiAPIError, @traceable decorator unchanged). Ready for key check and commit.
+
+## Finish (Deploy), 2026-12-09T08:13:02Z
+**Student said:** "feat: implement call_gemini with retry logic commit"
+**Done:** Committed (8 files: gemini_client.py and 7 guide-docs files). Working tree clean. Module 1 complete.
+**Decision:** No further changes after commit, as the steering requires.
