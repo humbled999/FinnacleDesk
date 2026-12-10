@@ -71,7 +71,7 @@ Module 2
 
 8.  I built three functions in 9 files (2 code files, 7 guide-docs): split_into_rules() in build_index.py parses the handbook into 12 rules using regex, search() in handbook_search.py does hybrid search (direct ID lookup + semantic similarity with TOP_K=5), and found_rule_ids() filters citations to exclude made-up IDs. The handbook download, cleaning, embedding, and Chroma storage were given. I worked with Kiro using the G.U.I.D.E. workflow: wrote requirements (answered 6 questions about edge cases), execution plan (scope: only these 3 functions), code generation plan (15 steps with checkboxes), then implemented and tested. One decision I made after testing was to add hybrid search when I saw that "Tell me rule FIN-001" didn't work with pure semantic search — this enhancement (commit 4cf3b4f) lets the desk handle both "What is my meal limit?" (semantic, finds FIN-001 with score 0.72) and "Tell me rule FIN-001" (direct lookup, score 1.0).
 
-Module 3
+Module 3a
 1.First, we have the chat page where the user asks questions. Then the server receives the request and passes it to the handle() function.The handle() function manages the overall flow and decides what needs to happen next. Then we have the AI agent, which understands the question and uses different tools whenever required.
 
 2.
@@ -89,4 +89,16 @@ Module 3
 
 7.The cost and response time depend on how many AI calls are required to answer a question.We track the number of tokens used and the time taken for each response. We also use LangSmith to monitor the cost and performance of the AI calls.
 
-8.We divided the project into different modules, and each module handles a particular part of the system.We worked on different components such as the chat interface, backend logic, AI agent, tools and evaluation.We also used Git to maintain different versions of our project. We created Git tags so that we could identify important stages and versions of our development.Some parts of the project were already provided to us, while we had to implement and connect the remaining functionality.
+8.We divided the project into different modules, and each module handles a particular part of the system.We worked on different components such as the chat interface, backend logic, AI agent, tools and evaluation.We also used Git to maintain different versions of our project. 
+
+Module 3b
+
+1.The chat page sends messages to handle() in handler.py, which first calls the guard (guard.py) to check for privacy violations, then runs the agent (agent.py) if allowed. The agent is a LangGraph StateGraph with two nodes: model_step (calls Gemini) and tool_step (calls MCP tools like search_handbook and get_my_expense_claims). I built guard.py (refusal before AI) and agent.py (the agentic loop); the MCP tools and handler were from earlier modules. We wouldn't add more nodes to the graph - two nodes (think + act) is the standard agentic pattern, and more would complicate testing without adding value.
+
+3.The guard refuses any message mentioning another employee's staff ID 
+
+6.The agent (Module 3b): A graph with model_step node, tool_step node, and conditional edge checking ai_calls < 4. 
+
+7.From my test of "What is the status of my last claim?" as E017: 1,180 total tokens (1,130 input + 50 output), 3.66 seconds, 2 AI calls. Module 3b needs 2 AI calls minimum: (1) model decides which tool, (2) model answers from tool results. A handbook question needs 3 calls if it also searches: (1) decide tool, (2) answer from results. The 4-call limit prevents runaway costs.
+
+8.I built guard.py (26 lines) and agent.py (169 lines) in Module 3b. Guard: regex check for other employees' IDs, returns refusal dict or None. Agent: LangGraph StateGraph with TypedDict state, model_step and tool_step nodes, should_continue routing with MAX_AI_CALLS check. I worked with Kiro using G.U.I.D.E.: answered 6 requirement questions (regex pattern, state structure, routing logic, tool handling, steps tracking, refusal wording), wrote requirements (6 FRs + 4 guardrails), execution plan (2 files only), code generation plan (15 steps with checkboxes), implemented, hit a name conflict bug (my tool_step function vs imported tool_step helper - fixed by renaming import), all tests passed. One design I accepted: using TypedDict for LangGraph state instead of dataclass - Kiro's recommendation matched LangGraph 1.2.16 patterns better.
