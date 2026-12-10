@@ -11,7 +11,7 @@ When checking for staff IDs in the guard, should we match only the exact pattern
 
 **Reasoning:** The employees.csv shows all IDs follow the E### pattern. Matching exactly this prevents false positives (like "E1 form" or "E50000 budget"). Case-insensitive catches both E012 and e012 as the tests require.
 
-[Answer]:
+[Answer]:Take both E and e sometimes a file might only accept lower-case characters
 
 ---
 
@@ -26,7 +26,7 @@ What should the agent's state TypedDict contain? The agent needs to track conver
 
 **Reasoning:** Option B matches what `answer()` must return according to agent.py docstring. The reply can be extracted from the final conversation content rather than duplicating it in state. This keeps state aligned with the function's contract.
 
-[Answer]:
+[Answer]:Conversation,Steps,Ai_calls,input tokens and output tokens as per given docs 
 
 ---
 
@@ -41,7 +41,7 @@ After the model step, when should the agent route to the tool step versus ending
 
 **Reasoning:** Option A enforces the 4-call limit as a guardrail (can't loop forever) while respecting the model's decision. The test expects the agent to stop at 4 calls even if the fake model keeps requesting tools.
 
-[Answer]:
+[Answer]:Option A enforces the 4-call limit as a safety guardrail, preventing infinite loops while still respecting the model's choices. The test verifies that the agent stops after 4 calls, regardless of whether the fake model continues to request tools.
 
 ---
 
@@ -56,7 +56,7 @@ When the model requests multiple tools in one response, should the tool step cal
 
 **Reasoning:** Option A matches how `tool_reply()` is designed - it takes a list of (call, result) tuples. Gemini can request multiple tools; we should execute them all before giving results back. This is standard agentic behavior.
 
-[Answer]:
+[Answer]:Call multiple tools as calling one tool at a time would caues performance loss.
 
 ---
 
@@ -71,7 +71,7 @@ The steps list must show "what happened in order" - each AI call and each tool c
 
 **Reasoning:** Option A ensures chronological order naturally. The test `test_the_steps_are_in_the_order_they_happened` expects `["ai", "tool", "ai"]` for a one-tool-call scenario, which requires appending as events happen.
 
-[Answer]:
+[Answer]:Append ai_step() immediately after each call_model(). Append tool_step() immediately after each call_tool().
 
 ---
 
@@ -87,6 +87,7 @@ What title and reason should the guard return when refusing a message that names
 **Reasoning:** Option B is clear, privacy-focused, and doesn't repeat the other employee's ID in the response (which could itself be a privacy concern). It explains what the user CAN do, not just what they can't.
 
 [Answer]:
+Option B as its also giving a reason why you cant access it and also in a proper readable format 
 
 ---
 
