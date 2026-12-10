@@ -1,6 +1,6 @@
 """The handbook search (Module 2), shared by the desk and, from Module 3, the MCP server.
 
-Given: open_collection() and embed_question(). Yours to fill: search() and found_rule_ids().
+Given: open_collection(), embed_question(), search() and found_rule_ids() (your Module 2 work). Nothing to fill here in Module 3a.
 Nothing here is traced: handler.py traces the search as one step of the message's trace.
 """
 
@@ -66,93 +66,20 @@ def search(question: str) -> List[dict]:
     Use embed_question() and open_collection(), then the collection's query(). Each passage is a dict
     with rule_id, title, text and source (from the passage's metadata), and score: how close it is,
     from 0 to 1, which is 1 minus the cosine distance Chroma returns.
-    
-    Hybrid search: if the question mentions specific rule IDs (e.g., "Tell me rule FIN-001"), 
-    fetch those rules directly by ID and include them in the results.
     """
-    # Open the Chroma collection
     collection = open_collection()
-    
-    # Check if the question mentions specific rule IDs
-    mentioned_ids = RULE_ID.findall(question)
-    
-    # If specific rule IDs are mentioned, fetch them directly
-    direct_passages = []
-    if mentioned_ids:
-        try:
-            # Get these specific rules by ID
-            direct_results = collection.get(ids=mentioned_ids)
-            
-            # Build passage dicts for the directly requested rules
-            for i in range(len(direct_results["ids"])):
-                metadata = direct_results["metadatas"][i]
-                passage = {
-                    "rule_id": metadata["rule_id"],
-                    "title": metadata["title"],
-                    "text": metadata["text"],
-                    "source": metadata["source"],
-                    "score": 1.0  # Perfect match since it was explicitly requested
-                }
-                direct_passages.append(passage)
-        except Exception as e:
-            # If fetching by ID fails (e.g., rule doesn't exist), log and continue with semantic search
-            logger.debug(f"Could not fetch rules by ID {mentioned_ids}: {e}")
-    
-    # Embed the question (turn it into a vector)
-    embedding = embed_question(question)
-    
-    # Query Chroma for the TOP_K closest passages (semantic search)
-    results = collection.query(
-        query_embeddings=[embedding],
-        n_results=TOP_K
-    )
-    
-    # Build passage dicts from the semantic search results
-    semantic_passages = []
-    
-    # Chroma returns lists indexed the same way: ids[0][i], distances[0][i], metadatas[0][i]
-    # (The outer [0] is because we sent one query; inner index is for each result)
-    ids = results["ids"][0]
-    distances = results["distances"][0]
-    metadatas = results["metadatas"][0]
-    
-    for i in range(len(ids)):
-        # Get metadata for this passage
-        metadata = metadatas[i]
-        
-        # Calculate score: 1 - cosine_distance, clamped to [0, 1]
-        distance = distances[i]
-        score = max(0.0, min(1.0, 1.0 - distance))
-        
-        # Build passage dict with metadata fields plus score
-        passage = {
+    results = collection.query(query_embeddings=[embed_question(question)], n_results=TOP_K)
+    passages = []
+    for metadata, distance in zip(results["metadatas"][0], results["distances"][0]):
+        passages.append({
             "rule_id": metadata["rule_id"],
             "title": metadata["title"],
             "text": metadata["text"],
             "source": metadata["source"],
-            "score": score
-        }
-        
-        semantic_passages.append(passage)
-    
-    # Combine direct and semantic results
-    # Prioritize direct passages (explicitly requested), then add semantic ones
-    combined = []
-    seen_ids = set()
-    
-    # Add directly requested rules first (score = 1.0)
-    for passage in direct_passages:
-        combined.append(passage)
-        seen_ids.add(passage["rule_id"])
-    
-    # Add semantic search results, skipping duplicates
-    for passage in semantic_passages:
-        if passage["rule_id"] not in seen_ids:
-            combined.append(passage)
-            seen_ids.add(passage["rule_id"])
-    
-    # Return top TOP_K results (prioritizing direct matches)
-    return combined[:TOP_K]
+            "score": max(0.0, min(1.0, 1.0 - distance)),
+        })
+    passages.sort(key=lambda p: p["score"], reverse=True)
+    return passages
 
 
 def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
@@ -161,20 +88,9 @@ def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
     A rule ID the search didn't find (for example a made-up FIN-099) is never in the list, so the desk
     never shows it as a source.
     """
-    # Extract all rule IDs from the reply using the RULE_ID regex
-    mentioned_ids = RULE_ID.findall(reply)
-    
-    # Build a set of rule IDs that the search actually found
-    found_set = {p["rule_id"] for p in passages}
-    
-    # Filter: keep only IDs that are in found_set, in order mentioned, with no duplicates
-    result = []
-    seen = set()
-    
-    for rule_id in mentioned_ids:
-        # Only keep if: (1) the search found it, and (2) we haven't added it yet
-        if rule_id in found_set and rule_id not in seen:
-            result.append(rule_id)
-            seen.add(rule_id)
-    
-    return result
+    found = {p["rule_id"] for p in passages}
+    kept = []
+    for rule_id in RULE_ID.findall(reply):
+        if rule_id in found and rule_id not in kept:
+            kept.append(rule_id)
+    return kept
