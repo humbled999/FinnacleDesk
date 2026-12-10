@@ -36,24 +36,57 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 Module 1
 1.It has three structures with UI,Server and handler and why we wont add more to gemini_call()
+
 2.
+
 3.
+
 4.It describes the 3-retry logic
+
 5.All the financial related questions to the chat and we replies for it 
+
 6.
+
 7.Gives real numbers from our test (44 input tokens, 38 output tokens, 82 total,1.83 seconds) and langsmith tracks cost
+
 8.Describes the exact function i wrote ,what was given vs. what i added how i worked with Kiro using GUIDE, and one design decision
 
 Module 2
+
 1.It has three structures with UI,Server and handler and why we wont add more to gemini_call()
+
 2.The desk shows citations with rule IDs like FIN-001 that came from the handbook search, so you can verify every claim against the source document. I built found_rule_ids() in handbook_search.py
+
 3.
+
 4.It describes the 3-retry logic
+
 5.All the financial related questions to the chat and we replies for it 
+
 6.1.The handbook search-Vectors compared by similarity and best k kept,top-k
 2.The rule-ID check (a set of the IDs the search returned) — I implemented found_rule_ids() that builds 
 3.Hybird Search
 
 7.Gives real numbers from our test (44 input tokens, 38 output tokens, 82 total,1.83 seconds) and langsmith tracks cost
+
 8.  I built three functions in 9 files (2 code files, 7 guide-docs): split_into_rules() in build_index.py parses the handbook into 12 rules using regex, search() in handbook_search.py does hybrid search (direct ID lookup + semantic similarity with TOP_K=5), and found_rule_ids() filters citations to exclude made-up IDs. The handbook download, cleaning, embedding, and Chroma storage were given. I worked with Kiro using the G.U.I.D.E. workflow: wrote requirements (answered 6 questions about edge cases), execution plan (scope: only these 3 functions), code generation plan (15 steps with checkboxes), then implemented and tested. One decision I made after testing was to add hybrid search when I saw that "Tell me rule FIN-001" didn't work with pure semantic search — this enhancement (commit 4cf3b4f) lets the desk handle both "What is my meal limit?" (semantic, finds FIN-001 with score 0.72) and "Tell me rule FIN-001" (direct lookup, score 1.0).
 
+Module 3
+1.First, we have the chat page where the user asks questions. Then the server receives the request and passes it to the handle() function.The handle() function manages the overall flow and decides what needs to happen next. Then we have the AI agent, which understands the question and uses different tools whenever required.
+
+2.
+
+
+3.Our agent has certain limitations to make sure it doesn't perform unauthorised actions.For example, the claims tool does not accept an employee ID directly from the user. This prevents users from accessing someone else's claim information.We also have a refusal check before making any AI call, so if a request is not allowed, the system rejects it.
+
+4.
+
+
+5.We only send made-up or dummy data to the AI model in our project, not actual employee personal information.The API keys and other sensitive configuration details are stored in the .env file instead of directly writing them inside the code.
+
+6.
+
+
+7.The cost and response time depend on how many AI calls are required to answer a question.We track the number of tokens used and the time taken for each response. We also use LangSmith to monitor the cost and performance of the AI calls.
+
+8.We divided the project into different modules, and each module handles a particular part of the system.We worked on different components such as the chat interface, backend logic, AI agent, tools and evaluation.We also used Git to maintain different versions of our project. We created Git tags so that we could identify important stages and versions of our development.Some parts of the project were already provided to us, while we had to implement and connect the remaining functionality.
