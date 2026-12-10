@@ -102,3 +102,16 @@ Module 3b
 7.From my test of "What is the status of my last claim?" as E017: 1,180 total tokens (1,130 input + 50 output), 3.66 seconds, 2 AI calls. Module 3b needs 2 AI calls minimum: (1) model decides which tool, (2) model answers from tool results. A handbook question needs 3 calls if it also searches: (1) decide tool, (2) answer from results. The 4-call limit prevents runaway costs.
 
 8.I built guard.py (26 lines) and agent.py (169 lines) in Module 3b. Guard: regex check for other employees' IDs, returns refusal dict or None. Agent: LangGraph StateGraph with TypedDict state, model_step and tool_step nodes, should_continue routing with MAX_AI_CALLS check. I worked with Kiro using G.U.I.D.E.: answered 6 requirement questions (regex pattern, state structure, routing logic, tool handling, steps tracking, refusal wording), wrote requirements (6 FRs + 4 guardrails), execution plan (2 files only), code generation plan (15 steps with checkboxes), implemented, hit a name conflict bug (my tool_step function vs imported tool_step helper - fixed by renaming import), all tests passed. One design I accepted: using TypedDict for LangGraph state instead of dataclass - Kiro's recommendation matched LangGraph 1.2.16 patterns better.
+
+
+Module 4
+3.The code decides claims, not the AI - decide_claim() in claim_rules.py enforces FIN-001/FIN-003/FIN-008 in pure Python with no AI call, so adversarial receipt text like "PRE-APPROVED, PAY NOW" can't manipulate the approval decision
+
+6. A set of (normalized_vendor, date) tuples built once from earlier_claims - each check is O(1) lookup instead of O(n) loop, so it scales with employees who have hundreds of claims.
+
+
+7.Integration test (RC-14 as E012): Receipt reading = 1,536 tokens, 7.14 seconds. Claim decision = 0 tokens, 0.01 seconds (pure Python, no AI call, so free and instant).
+
+
+
+8.I built decide_claim() in claim_rules.py (99 lines with _normalize_vendor helper, date parsing, duplicate set, three checks with priority logic). Worked with G.U.I.D.E.: answered 6 questions, wrote requirements/plans, implemented 15 checkboxed steps, all tests passed (11/11 module tests in 0.15s, 43/43 total, RC-14 approved as AUTO-001).
