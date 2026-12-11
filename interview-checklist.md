@@ -115,3 +115,36 @@ Module 4
 
 
 8.I built decide_claim() in claim_rules.py (99 lines with _normalize_vendor helper, date parsing, duplicate set, three checks with priority logic). Worked with G.U.I.D.E.: answered 6 questions, wrote requirements/plans, implemented 15 checkboxed steps, all tests passed (11/11 module tests in 0.15s, 43/43 total, RC-14 approved as AUTO-001).
+
+
+
+Module 5
+3.
+1. It cannot approve or reject claims that require manager review.
+Module 4 marks such claims as manager_review. The agent must not automatically approve them.
+
+2. It cannot invent finance policy rules.
+It should use the Finance Policy handbook through the search_handbook tool rather than making up rules.
+
+3. It cannot make decisions without evidence.
+Its responses should be grounded in the policy information retrieved.
+
+4. It cannot bypass the approval process.
+A manager must use a signed approval or rejection link to make the decision.
+
+
+6.
+HMAC-SHA256 (Hash-based Message Authentication Code)
+1. HMAC: Creates a digital signature using a secret key.
+2. SHA-256: The hashing algorithm used inside HMAC.
+3. Secret key: Stored in data/approval.key.
+4. hmac.compare_digest(): Safely compares the generated signature with the signature in the approval link.
+
+
+8.I built FinnacleDesk, an AI-powered finance help desk that helps employees get answers to finance-related questions using the company's Finance Policy handbook.
+The system can:
+1. Answer employee questions using relevant finance policies.
+2. Retrieve relevant information using vector embeddings and similarity search.
+3. Check expense claims against predefined finance rules.
+4. Send claims that cannot be automatically approved for manager review.
+5. Allow managers to approve or reject claims through secure links.
