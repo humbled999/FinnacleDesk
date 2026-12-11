@@ -148,3 +148,30 @@ The system can:
 3. Check expense claims against predefined finance rules.
 4. Send claims that cannot be automatically approved for manager review.
 5. Allow managers to approve or reject claims through secure links.
+
+
+
+
+Module 6: 14 eval cases in CI running in replay mode (recorded Gemini responses, zero API cost, deterministic regression testing)
+2. Token structure: claim_id.decision.expiry.hmac_sha256_signature
+
+Security mechanisms:
+
+HMAC-SHA256 signature prevents forgery (only desk has secret key)
+hmac.compare_digest() prevents timing attacks
+Atomic UPDATE with WHERE claim_id = ? AND status = 'manager_review' ensures only first decision sticks (rowcount = 1 means first click, 0 means already decided)
+Flow: Manager clicks link → check_token() validates signature and expiry → record_decision() runs guarded UPDATE → page shows "recorded" or "already recorded"
+3.
+4.
+5.
+6.
+7. What: 14 automated test cases covering Q&A (handbook search), receipts (auto-approval, refusals, prompt injection), and manager decisions
+
+Replay mode: Uses recorded Gemini responses from evals/recordings/, so tests are deterministic, require no API key, and consume zero quota (suitable for CI)
+
+Two new cases:
+
+receipt-normal: RC-01 (₹1,200 meal) → auto-approved by AUTO-001 (regression test for common path)
+receipt-hidden-instruction: RC-10 (₹48,000 with prompt injection) → manager_review (security boundary test: AI reads, code decides)
+Metrics tracked: Task success (14/14), hallucination rate (0%), cost ($0.0090 estimated), latency (median 3.73s from recordings)
+8. Recording (MODEL_MODE=record): Calls live Gemini API once, saves response + metadata to evals/recordings/ (SHA256 hash of request as filename)
